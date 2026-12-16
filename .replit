@@ -1,0 +1,42 @@
+modules = ["nodejs-20", "web", "python-3.11", "rust-stable", "postgresql-16"]
+[agent]
+expertMode = true
+integrations = ["python_database:1.0.0", "google-mail:1.0.0", "python_gemini_ai_integrations:1.0.0"]
+
+[nix]
+channel = "stable-25_05"
+packages = ["gmp"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Frontend"
+
+[[workflows.workflow]]
+name = "Frontend"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python main.py"
+waitForPort = 5000
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[deployment]
+deploymentTarget = "autoscale"
+build = ["npm", "run", "build"]
+publicDir = "dist"
+run = ["gunicorn", "--bind=0.0.0.0:5000", "--reuse-port", "-w", "4", "main:app"]

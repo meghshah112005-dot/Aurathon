@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="min-h-screen">
+    {% include "components/navbar.html" %}
+    
+    <div class="max-w-7xl mx-auto p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Suspense Items</h1>
+                <p class="text-gray-500">{{ client.name }} - {{ transactions|length }} items classified as uncategorized (code 1310)</p>
+            </div>
+            <div class="flex gap-3 items-center">
+                <select id="statementFilter" onchange="filterByStatement(this.value)"
+                        class="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="" {{ 'selected' if not selected_statement else '' }}>All Statements</option>
+                    {% for stmt in statements %}
+                    <option value="{{ stmt.id }}" {{ 'selected' if selected_statement and selected_statement.id == stmt.id else '' }}>
+                        {{ stmt.filename }} ({{ stmt.upload_date.strftime('%b %d') }})
+                    </option>
+                    {% endfor %}
+                </select>
+                <a href="{{ url_for('queries', client_id=client.id) }}" 
+                   class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Generate Client Query
+                </a>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="font-semibold">Uncategorized Entries (Code 1310)</h2>
+                <p class="text-sm text-gray-500">Reclassify entries below and optionally create rules to auto-apply</p>
+            </div>
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Debit</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Credit</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Assign Category</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sub-ledger</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100" id="suspenseTable">
+                    {% for txn in transactions %}
+                    <tr class="hover:bg-gray-50 suspense-row" data-txn-id="{{ txn.id }}">
+                        <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                            {{ txn.date[8:10] }}-{{ txn.date[5:7] }}-{{ txn.date[:4] }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">{{ txn.clean_description or txn.original_description }}</p>
+                                <p class="text-xs text-gray-400" title="{{ txn.original_description }}">{{ txn.original_description }}</p>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-right font-mono text-sm">
+                            {% if txn.amount < 0 %}
+                            <span class="text-red-600">{{ '%.2f'|format(txn.amount|abs) }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right font-mono text-sm">
+                            {% if txn.amount >= 0 %}
+                            <span class="text-green-600">{{ '%.2f'|format(txn.amount) }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-1">
+                                <select class="flex-1 text-sm px-2 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 category-select" 
+                                        data-txn-id="{{ txn.id }}"
+                                        data-description="{{ txn.clean_description or txn.original_description }}"
+                                        onchange="updateCategory(this)">
+                                    {% for cat in chart_of_accounts %}
+                                    <option value="{{ cat.code }}" {{ 'selected' if txn.category_code == cat.code else '' }}>
+                                        {{ cat.code }} - {{ cat.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <button onclick="makeRule(this)" 
+                                        data-txn-id="{{ txn.id }}"
+                                        data-description="{{ txn.clean_description or txn.original_description }}"
+                                        class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded" title="Make Rule">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <select class="w-full text-sm px-2 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 subledger-select" 
+                                    data-txn-id="{{ txn.id }}"
+                                    data-current-subledger="{{ txn.sub_ledger_code or '' }}"
+                                    onchange="updateSubledger(this)">
+                                <option value="">-- None --</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                            <svg class="w-12 h-12 text-green-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p class="font-medium text-gray-900">All caught up!</p>
+                            <p>No transactions are classified as suspense.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+const clientId = '{{ client.id }}';
+
+function filterByStatement(statementId) {
+    if (statementId) {
+        window.location.href = `/client/${clientId}/statement/${statementId}/suspense`;
+    } else {
+        window.location.href = `/client/${clientId}/suspense`;
+    }
+}
+
+function updateCategory(select) {
+    const txnId = select.dataset.txnId;
+    const categoryCode = select.value;
+    const formData = new FormData();
+    formData.append('category_code', categoryCode);
+    formData.append('sub_ledger_code', '');
+    
+    fetch(`/transaction/${txnId}/update`, {
+        method: 'POST',
+        body: formData
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            select.classList.add('ring-2', 'ring-green-500');
+            
+            const row = select.closest('tr');
+            const subledgerSelect = row.querySelector('.subledger-select');
+            loadSubledgers(subledgerSelect, categoryCode, '');
+            
+            if (!data.is_suspense) {
+                row.classList.add('bg-green-50');
+                setTimeout(() => {
+                    row.style.transition = 'opacity 0.3s';
+                    row.style.opacity = '0';
+                    setTimeout(() => row.remove(), 300);
+                }, 500);
+            } else {
+                setTimeout(() => select.classList.remove('ring-2', 'ring-green-500'), 1000);
+            }
+        }
+    });
+}
+
+function updateSubledger(select) {
+    const txnId = select.dataset.txnId;
+    const formData = new FormData();
+    formData.append('sub_ledger_code', select.value);
+    
+    fetch(`/transaction/${txnId}/update`, {
+        method: 'POST',
+        body: formData
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            select.classList.add('ring-2', 'ring-green-500');
+            setTimeout(() => select.classList.remove('ring-2', 'ring-green-500'), 1000);
+        }
+    });
+}
+
+function loadSubledgers(select, parentCode, currentValue) {
+    fetch(`/client/${clientId}/api/subledgers/${parentCode}`)
+        .then(r => r.json())
+        .then(data => {
+            select.innerHTML = '<option value="">-- None --</option>';
+            if (data.subledgers && data.subledgers.length > 0) {
+                data.subledgers.forEach(sub => {
+                    const option = document.createElement('option');
+                    option.value = sub.code;
+                    option.textContent = `${sub.code} - ${sub.name}`;
+                    if (sub.code === currentValue) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            }
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.subledger-select').forEach(select => {
+        const row = select.closest('tr');
+        const categorySelect = row.querySelector('.category-select');
+        const parentCode = categorySelect.value;
+        const currentSubledger = select.dataset.currentSubledger;
+        if (parentCode) {
+            loadSubledgers(select, parentCode, currentSubledger);
+        }
+    });
+});
+
+function makeRule(btn) {
+    const txnId = btn.dataset.txnId;
+    const description = btn.dataset.description || '';
+    const row = btn.closest('tr');
+    const select = row.querySelector('select');
+    const categoryCode = select.value;
+    
+    if (categoryCode === '1310') {
+        showToast('Please select a category other than uncategorized before making a rule', 'warning');
+        return;
+    }
+    
+    fetch(`/client/${clientId}/rule/check?keyword=${encodeURIComponent(description.split(' ').slice(0, 3).join(' '))}`)
+    .then(r => r.json())
+    .then(checkData => {
+        let defaultKeyword = description.split(' ').slice(0, 3).join(' ');
+        
+        if (checkData.existing_rule) {
+            showConfirm(
+                `A rule already exists for "${checkData.existing_rule.keyword}". Update it to the new category?`,
+                () => {
+                    const formData = new FormData();
+                    formData.append('keyword', checkData.existing_rule.keyword);
+                    formData.append('category_code', categoryCode);
+                    
+                    fetch(`/client/${clientId}/rule/create`, {
+                        method: 'POST',
+                        body: formData
+                    }).then(r => r.json()).then(data => {
+                        if (data.success) {
+                            showToast(`Rule updated! Applied to ${data.applied_count || 0} transactions.`, 'success');
+                            setTimeout(() => location.reload(), 1500);
+                        } else {
+                            showToast('Failed to update rule: ' + (data.error || 'Unknown error'), 'error');
+                        }
+                    });
+                }
+            );
+            return;
+        }
+        
+        const keyword = prompt('Enter keyword for this rule:', defaultKeyword);
+        if (!keyword) return;
+        
+        const formData = new FormData();
+        formData.append('keyword', keyword);
+        formData.append('category_code', categoryCode);
+        
+        fetch(`/client/${clientId}/rule/create`, {
+            method: 'POST',
+            body: formData
+        }).then(r => r.json()).then(data => {
+            if (data.success) {
+                showToast(`Rule created! Applied to ${data.applied_count || 0} transactions.`, 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast('Failed to create rule: ' + (data.error || 'Unknown error'), 'error');
+            }
+        });
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

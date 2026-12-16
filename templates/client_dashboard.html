@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="min-h-screen">
+    {% include "components/navbar.html" %}
+    
+    <div class="max-w-7xl mx-auto p-6">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">{{ client.name }}</h1>
+                <p class="text-gray-500">Client workspace dashboard</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="document.getElementById('uploadModal').classList.remove('hidden')"
+                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    Upload Statement
+                </button>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                    <span class="text-gray-500">Statements</span>
+                </div>
+                <p class="text-3xl font-bold">{{ statements|length }}</p>
+            </div>
+            
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                    </div>
+                    <span class="text-gray-500">Transactions</span>
+                </div>
+                <p class="text-3xl font-bold">{{ total_transactions }}</p>
+            </div>
+            
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                    </div>
+                    <span class="text-gray-500">Needs Review</span>
+                </div>
+                <p class="text-3xl font-bold text-amber-600">{{ suspense_count }}</p>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl border border-gray-200">
+            <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                <h2 class="text-xl font-semibold">Bank Statements</h2>
+                <span class="text-sm text-gray-500">{{ statements|length }} total</span>
+            </div>
+            <div class="divide-y divide-gray-100">
+                {% for statement in statements %}
+                <div class="p-4 flex items-center justify-between hover:bg-gray-50 group">
+                    <a href="{{ url_for('transactions', client_id=client.id, statement_id=statement.id) }}" 
+                       class="flex items-center gap-3 flex-1">
+                        <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100">
+                            <svg class="w-5 h-5 text-gray-500 group-hover:text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium group-hover:text-indigo-600">{{ statement.filename }}</p>
+                            <p class="text-sm text-gray-500">{{ statement.upload_date.strftime('%b %d, %Y') }} - {{ statement.transactions|length }} transactions</p>
+                        </div>
+                    </a>
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-green-600 bg-green-50 px-2 py-1 rounded">Processed</span>
+                        <form action="{{ url_for('delete_statement', client_id=client.id, statement_id=statement.id) }}" 
+                              method="POST"
+                              onsubmit="return confirm('Delete this statement and all its transactions? This cannot be undone.')">
+                            <button type="submit" class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-8 text-center text-gray-500">
+                    <p>No statements uploaded yet. Upload your first bank statement to get started.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="uploadModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl p-8 w-full max-w-md animate-scale-in">
+        <h2 class="text-2xl font-bold mb-6">Upload Bank Statement</h2>
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center mb-4 hover:border-indigo-400 transition-colors">
+                <input type="file" id="fileInput" name="file" accept=".pdf,.png,.jpg,.jpeg" class="hidden">
+                <label for="fileInput" class="cursor-pointer">
+                    <svg class="w-12 h-12 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <p class="text-gray-600">Click to select or drag and drop</p>
+                    <p class="text-sm text-gray-400 mt-1">PDF, PNG, JPG up to 50MB</p>
+                </label>
+                <p id="fileName" class="mt-3 text-indigo-600 font-medium hidden"></p>
+            </div>
+            <div id="passwordSection" class="hidden mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">PDF Password</label>
+                <input type="password" id="pdfPassword" name="password" placeholder="Enter PDF password"
+                       class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <p class="text-xs text-gray-400 mt-1">This PDF appears to be password protected</p>
+            </div>
+            <div id="uploadProgress" class="hidden mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="animate-spin w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full"></div>
+                    <span class="text-gray-600">Processing with AI...</span>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" onclick="document.getElementById('uploadModal').classList.add('hidden')"
+                        class="flex-1 px-4 py-3 border border-gray-200 rounded-lg hover:bg-gray-50">Cancel</button>
+                <button type="submit" id="uploadBtn" class="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50" disabled>
+                    Upload & Extract
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const fileName = e.target.files[0]?.name;
+    if (fileName) {
+        document.getElementById('fileName').textContent = fileName;
+        document.getElementById('fileName').classList.remove('hidden');
+        document.getElementById('uploadBtn').disabled = false;
+    }
+});
+
+document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    if (this.dataset.submitting === 'true') return;
+    this.dataset.submitting = 'true';
+    
+    const formData = new FormData();
+    const file = document.getElementById('fileInput').files[0];
+    
+    if (!file) {
+        alert('Please select a file first');
+        this.dataset.submitting = 'false';
+        return;
+    }
+    
+    formData.append('file', file);
+    
+    const password = document.getElementById('pdfPassword')?.value;
+    if (password) {
+        formData.append('password', password);
+    }
+    
+    document.getElementById('uploadProgress').classList.remove('hidden');
+    document.getElementById('uploadBtn').disabled = true;
+    
+    try {
+        const response = await fetch('{{ url_for("upload_statement", client_id=client.id) }}', {
+            method: 'POST',
+            body: formData
+        });
+        
+        let result;
+        try {
+            result = await response.json();
+        } catch (jsonError) {
+            throw new Error('Server error - please try again');
+        }
+        
+        if (!response.ok) {
+            if (result.password_required) {
+                document.getElementById('passwordSection').classList.remove('hidden');
+                document.getElementById('uploadProgress').classList.add('hidden');
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('uploadBtn').textContent = 'Retry with Password';
+                this.dataset.submitting = 'false';
+                return;
+            }
+            throw new Error(result.error || 'Upload failed');
+        }
+        
+        if (result.success) {
+            window.location.href = result.redirect;
+        } else {
+            throw new Error(result.error || 'Upload failed');
+        }
+    } catch (error) {
+        alert('Upload failed: ' + error.message);
+        document.getElementById('uploadProgress').classList.add('hidden');
+        document.getElementById('uploadBtn').disabled = false;
+        this.dataset.submitting = 'false';
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

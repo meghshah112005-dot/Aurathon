@@ -1,0 +1,52 @@
+<nav class="bg-white border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="flex items-center justify-between h-16">
+            <div class="flex items-center gap-8">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <span class="font-bold text-gray-900">AutoLedger AI</span>
+                </a>
+                
+                {% if client is defined %}
+                <div class="flex items-center gap-1 text-sm">
+                    <a href="{{ url_for('client_dashboard', client_id=client.id) }}" 
+                       class="px-3 py-2 rounded-lg {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'dashboard' else 'text-gray-600 hover:bg-gray-100' }}">
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('transactions', client_id=client.id) }}" 
+                       class="px-3 py-2 rounded-lg {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'transactions' else 'text-gray-600 hover:bg-gray-100' }}">
+                        Transactions
+                    </a>
+                    <a href="{{ url_for('suspense', client_id=client.id) }}" 
+                       class="px-3 py-2 rounded-lg {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'suspense' else 'text-gray-600 hover:bg-gray-100' }}">
+                        Suspense
+                    </a>
+                    <a href="{{ url_for('queries', client_id=client.id) }}" 
+                       class="px-3 py-2 rounded-lg {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'queries' else 'text-gray-600 hover:bg-gray-100' }}">
+                        Queries
+                    </a>
+                    <a href="{{ url_for('rules', client_id=client.id) }}" 
+                       class="px-3 py-2 rounded-lg {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'rules' else 'text-gray-600 hover:bg-gray-100' }}">
+                        Rules
+                    </a>
+                    <a href="{{ url_for('chart_of_accounts', client_id=client.id) }}" 
+                       class="px-3 py-2 rounded-lg {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'chart_of_accounts' else 'text-gray-600 hover:bg-gray-100' }}">
+                        Chart of Accounts
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <a href="{{ url_for('review') }}" 
+                   class="px-3 py-2 rounded-lg text-sm {{ 'bg-indigo-50 text-indigo-600' if active_tab == 'review' else 'text-gray-600 hover:bg-gray-100' }}">
+                    Review
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>

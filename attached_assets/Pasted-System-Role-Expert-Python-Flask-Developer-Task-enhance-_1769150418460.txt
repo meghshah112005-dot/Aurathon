@@ -1,0 +1,26 @@
+System Role: Expert Python/Flask Developer.
+Task: enhance the existing Accounting App (main.py) by adding a "Client Queries" module and a "Review" workflow.
+Constraint: Do not modify the existing PDF extraction or initial classification logic. Assume the transaction data is already loaded into a variable (e.g., a Pandas DataFrame).
+Feature Requirements:
+1. Data Filtering & Grouping (Backend Logic):
+Create a function that reads the existing transaction data.
+STRICT FILTER: Create a subset containing only entries labeled "Suspense", "Uncategorized", or with low AI confidence.
+Cluster Logic: Group these suspense entries by recurring description/merchant. (e.g., Sum up all 5 entries for "Uber" into one single query object).
+2. Admin Dashboard - New Tab "Queries" (Route: /queries):
+Add a new HTML tab labeled "Queries".
+This tab must display the clustered suspense items found above.
+Action: Add a "Generate Client Link" button. This should generate a URL (e.g., https://myapp.replit.app/client-form/unique-id) that I can copy and send to the client.
+3. The Client Form (Route: /client-form/<id>):
+Create a separate, mobile-responsive HTML template for the client.
+It must not require a login.
+Display only the clustered questions (Context: Date range, Total Amount, Description).
+Inputs: A category dropdown, an "Other" text box, and a "Personal Expense" checkbox.
+Submit: Validates inputs and saves them to a temporary "Pending Reviews" list/file. Do not write directly to the main ledger yet.
+4. Admin Confirmation (Route: /review):
+In the Admin App, create a section to view "Pending Client Answers".
+Display the Original Suspense Entry alongside the Client's Answer + AI's Suggested Mapping (e.g., Client said "Lunch" -> AI maps to "Meals").
+Action: Provide "Confirm" and "Reject" buttons.
+Confirm: Updates the main app database/dataframe with the new classification.
+Reject: Keeps the entry in suspense.
+Output:
+Provide the Python code to append to main.py and the new HTML templates required. Ensure integration with the existing dataframe structure.
