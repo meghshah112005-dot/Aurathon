@@ -42,3 +42,7 @@ ENV/
 
 # Uploads
 uploads/
+
+# Local SQLite fallback database
+autoledger.db
+instance/

@@ -26,7 +26,7 @@ The live app is the Flask server in `main.py` (the React/Vite files are the earl
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-export DATABASE_URL=postgresql://user:pass@localhost:5432/autoledger   # required
+export DATABASE_URL=postgresql://user:pass@localhost:5432/autoledger   # optional; SQLite file used if unset
 export GEMINI_API_KEY=...        # needed for statement extraction
 export HF_TOKEN=...              # optional: zero-shot review classification
 export FLASK_SECRET_KEY=...      # recommended
