@@ -1,0 +1,18 @@
+# Pinned to the versions in uv.lock. Torch is pulled from the CPU-only index
+# (same as the original Replit setup) to avoid multi-GB CUDA wheels.
+--extra-index-url https://download.pytorch.org/whl/cpu
+flask==3.1.2
+flask-sqlalchemy==3.1.1
+sqlalchemy==2.0.46
+psycopg2-binary==2.9.11
+gunicorn==24.0.0
+python-dotenv==1.2.1
+requests==2.32.5
+numpy==2.4.1
+google-genai==1.60.0
+google-generativeai==0.8.6
+huggingface-hub==0.36.0
+sentence-transformers==5.2.0
+torch==2.10.0
+pycryptodome==3.23.0
+pypdf2==3.0.1

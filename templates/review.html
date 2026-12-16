@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="min-h-screen">
+    {% include "components/navbar.html" %}
+    
+    <div class="max-w-7xl mx-auto p-6">
+        <div class="mb-6">
+            <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 text-gray-500 hover:text-gray-700 mb-3 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Back to Dashboard
+            </a>
+            <h1 class="text-2xl font-bold text-gray-900">Pending Reviews</h1>
+            <p class="text-gray-500">Review and approve client responses before updating the ledger</p>
+        </div>
+        
+        {% if reviews_by_statement %}
+        <div class="space-y-8">
+            {% for stmt_key, group in reviews_by_statement.items() %}
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div class="bg-gray-800 text-white px-6 py-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            {% if group.statement %}
+                            <div>
+                                <h2 class="font-semibold text-lg">{{ group.statement.filename }}</h2>
+                                <div class="flex items-center gap-2 mt-1">
+                                    {% if group.statement.bank_name %}
+                                    <span class="text-xs px-2 py-0.5 bg-blue-500 text-white rounded">{{ group.statement.bank_name }}</span>
+                                    {% endif %}
+                                    <span class="text-xs text-gray-400">Uploaded {{ group.statement.upload_date.strftime('%b %d, %Y') if group.statement.upload_date else 'Unknown' }}</span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="font-semibold">Unknown Statement</span>
+                            {% endif %}
+                        </div>
+                        <span class="bg-amber-500 text-white text-xs font-medium px-3 py-1 rounded-full">
+                            {{ group.reviews|length }} pending
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="divide-y divide-gray-100">
+                    {% for review in group.reviews %}
+                    <div class="p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="font-semibold text-gray-900 text-lg">{{ review.cluster_key }}</h3>
+                                <p class="text-sm text-gray-500">{{ review.transaction_ids|length }} transaction{{ 's' if review.transaction_ids|length > 1 else '' }}</p>
+                            </div>
+                            <span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700">Pending Review</span>
+                        </div>
+                        
+                        {% if review.client_notes %}
+                        <div class="bg-blue-50 rounded-lg p-4 mb-4 border-l-4 border-blue-400 space-y-2">
+                            {% set note_lines = review.client_notes.split('\n') %}
+                            {% for line in note_lines %}
+                                {% if line.startswith('Q:') %}
+                                <div>
+                                    <p class="text-xs text-blue-600 uppercase font-medium">Question Asked</p>
+                                    <p class="font-medium text-blue-900">{{ line.replace('Q: ', '') }}</p>
+                                </div>
+                                {% elif line.startswith('Transaction:') %}
+                                <p class="text-xs text-blue-600 font-mono">{{ line }}</p>
+                                {% elif line.startswith('Client notes:') %}
+                                <div class="bg-amber-50 rounded p-3 border border-amber-200 mt-2">
+                                    <p class="text-xs text-amber-700 uppercase font-medium">Client's Own Words</p>
+                                    <p class="font-medium text-amber-900">{{ line.replace('Client notes: ', '') }}</p>
+                                </div>
+                                {% elif line.startswith('Entity:') %}
+                                <p class="text-sm text-blue-700"><span class="font-medium">Entity:</span> {{ line.replace('Entity: ', '') }}</p>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <p class="text-xs text-gray-500 uppercase font-medium mb-2">Client Response</p>
+                                {% if review.client_category == 'No response provided' %}
+                                <p class="font-medium text-lg text-gray-400 italic">No response provided</p>
+                                <span class="inline-block mt-2 text-xs px-2 py-1 rounded bg-gray-200 text-gray-600">Client skipped this question</span>
+                                {% else %}
+                                <p class="font-medium text-lg">{{ review.client_category }}</p>
+                                {% if review.is_personal %}
+                                <span class="inline-block mt-2 text-xs px-2 py-1 rounded bg-purple-100 text-purple-700">Marked as Personal</span>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                            
+                            <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg p-4 border border-purple-200">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                    </svg>
+                                    <span class="text-xs text-purple-600 uppercase font-medium">AI Suggestion</span>
+                                </div>
+                                <p class="font-semibold text-purple-900">{{ review.ai_suggested_code }} - {{ get_category_name(review.ai_suggested_code) }}</p>
+                                {% if review.ai_reasoning %}
+                                <p class="text-sm text-purple-700 mt-2">{{ review.ai_reasoning }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if review.attachments %}
+                        <div class="mb-4">
+                            <p class="text-xs text-gray-500 uppercase font-medium mb-2">Client Attachments</p>
+                            <div class="flex flex-wrap gap-2">
+                                {% for attachment in review.attachments %}
+                                <a href="{{ url_for('serve_upload', filename=attachment.filename) }}" 
+                                   target="_blank"
+                                   class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                                    {% if attachment.file_type and 'image' in attachment.file_type %}
+                                    <img src="{{ url_for('serve_upload', filename=attachment.filename) }}" 
+                                         class="w-10 h-10 object-cover rounded" alt="Attachment">
+                                    {% elif attachment.file_type and 'pdf' in attachment.file_type %}
+                                    <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                    </svg>
+                                    {% else %}
+                                    <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    {% endif %}
+                                    <span class="text-sm text-gray-700 max-w-[150px] truncate">{{ attachment.original_filename }}</span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="flex items-center gap-3 pt-4 border-t border-gray-100">
+                            <form action="{{ url_for('confirm_review', review_id=review.id) }}" method="POST" class="flex items-center gap-2">
+                                <select name="category_code" id="category-select-{{ review.id }}" class="px-3 py-2 border border-gray-200 rounded-lg text-sm max-w-xs">
+                                    {% for cat in (review.client_chart if review.client_chart else chart_of_accounts) %}
+                                    <option value="{{ cat.code }}" {{ 'selected' if review.ai_suggested_code == cat.code else '' }}>
+                                        {{ cat.code }} - {{ cat.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Confirm
+                                </button>
+                            </form>
+                            
+                            <form action="{{ url_for('reject_review', review_id=review.id) }}" method="POST">
+                                <button type="submit" class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center gap-2 text-gray-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                    Reject
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-xl border border-gray-200 p-12 text-center">
+            <svg class="w-16 h-16 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">All Caught Up!</h3>
+            <p class="text-gray-500">No pending client responses to review.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

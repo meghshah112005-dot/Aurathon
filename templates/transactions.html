@@ -1,0 +1,646 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <div class="bg-slate-800 text-white px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-8">
+                <div class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">Total Records</p>
+                        <p class="text-xl font-bold total-records-count">{{ transactions|length }} items</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">Sum Activity</p>
+                        <p class="text-xl font-bold sum-activity-value">{{ '%.2f'|format(total_cr - total_dr) }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{% if selected_statement %}{{ url_for('export_transactions', client_id=client.id, statement_id=selected_statement.id) }}{% else %}{{ url_for('export_transactions', client_id=client.id) }}{% endif %}" 
+                   class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Export CSV
+                </a>
+                <button onclick="openAddTransactionModal()" class="px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Add Transaction
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    {% include "components/navbar.html" %}
+    
+    <div class="max-w-7xl mx-auto p-6">
+        <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">Client Workspace</p>
+                        <h1 class="text-xl font-bold text-gray-900">{{ client.name }}</h1>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 uppercase mb-1">Statement Opening</p>
+                        <input type="number" step="0.01" id="statementOpening" 
+                               class="w-32 px-3 py-2 border border-gray-200 rounded-lg text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                               placeholder="0.00" onchange="calculateVariance()">
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 uppercase mb-1">Statement Closing</p>
+                        <input type="number" step="0.01" id="statementClosing" 
+                               class="w-32 px-3 py-2 border border-gray-200 rounded-lg text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                               placeholder="0.00" onchange="calculateVariance()">
+                    </div>
+                    <div class="text-center bg-indigo-600 text-white rounded-lg px-4 py-2">
+                        <p class="text-xs uppercase mb-1">Recon Variance</p>
+                        <p id="reconVariance" class="text-lg font-bold font-mono">0.00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <svg class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Search entries..." 
+                           class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                           onkeyup="searchTransactions(this.value)">
+                </div>
+                <select id="statementFilter" onchange="filterByStatement(this.value)"
+                        class="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="" {{ 'selected' if not selected_statement else '' }}>All Statements</option>
+                    {% for stmt in statements %}
+                    <option value="{{ stmt.id }}" {{ 'selected' if selected_statement and selected_statement.id == stmt.id else '' }}>
+                        {{ stmt.filename }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-center gap-4">
+                <label class="flex items-center gap-2 text-sm text-gray-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Monthly Reconciliation
+                </label>
+                <button onclick="collapseAll()" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">Collapse All</button>
+            </div>
+        </div>
+        
+        {% for month_key, month_data in months %}
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4 month-section" 
+             data-month="{{ month_key }}" 
+             data-total-dr="{{ month_data.total_dr }}"
+             data-total-cr="{{ month_data.total_cr }}">
+            <div class="p-4 border-b border-gray-100 cursor-pointer flex items-center justify-between hover:bg-gray-50" 
+                 onclick="toggleMonth(this)">
+                <div class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-gray-400 month-chevron transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                    <h3 class="text-lg font-bold text-gray-900">{{ month_data.display_name }}</h3>
+                    <span class="text-sm text-gray-500">({{ month_data.transactions|length }} TXS)</span>
+                    <span class="month-verified hidden">
+                        <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                    </span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 uppercase">Opening</p>
+                        <input type="number" step="0.01" 
+                               class="w-24 px-2 py-1 border border-gray-200 rounded text-right font-mono text-sm month-opening focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                               data-month="{{ month_key }}" placeholder="0.00" onclick="event.stopPropagation()" onchange="calculateMonthVariance(this)">
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 uppercase">Closing</p>
+                        <input type="number" step="0.01" 
+                               class="w-24 px-2 py-1 border border-gray-200 rounded text-right font-mono text-sm month-closing focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                               data-month="{{ month_key }}" placeholder="0.00" onclick="event.stopPropagation()" onchange="calculateMonthVariance(this)">
+                    </div>
+                </div>
+            </div>
+            <div class="month-content">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap" style="width: 85px;">Date</th>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase" style="width: 18%;">Description</th>
+                            <th class="px-2 py-3 text-right text-xs font-medium text-gray-500 uppercase whitespace-nowrap" style="width: 85px;">Debit</th>
+                            <th class="px-2 py-3 text-right text-xs font-medium text-gray-500 uppercase whitespace-nowrap" style="width: 85px;">Credit</th>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase" style="width: 22%;">COA Category</th>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase" style="width: 18%;">Sub-ledger</th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase" style="width: 50px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for txn in month_data.transactions %}
+                        <tr class="hover:bg-gray-50 transaction-row group" data-txn-id="{{ txn.id }}" data-current-type="{{ 'debit' if txn.amount < 0 else 'credit' }}">
+                            <td class="px-3 py-3 text-sm text-gray-600 whitespace-nowrap">
+                                {{ txn.date[8:10] }}-{{ txn.date[5:7] }}-{{ txn.date[:4] }}
+                            </td>
+                            <td class="px-3 py-3">
+                                <div class="flex items-start gap-2">
+                                    <span class="text-xs font-medium px-2 py-0.5 rounded flex-shrink-0 {{ 'bg-green-100 text-green-700' if txn.amount >= 0 else 'bg-red-100 text-red-700' }}">
+                                        {{ 'CR' if txn.amount >= 0 else 'DR' }}
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-medium text-gray-900">{{ txn.clean_description or txn.original_description }}</p>
+                                        <p class="text-xs text-gray-400" title="{{ txn.original_description }}">{{ txn.original_description }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">
+                                <input type="number" step="0.01" 
+                                       value="{{ '%.2f'|format(txn.amount|abs) if txn.amount < 0 else '' }}"
+                                       placeholder="-"
+                                       class="w-28 px-2 py-1 text-right text-red-600 border border-transparent hover:border-gray-200 rounded focus:outline-none focus:border-indigo-500 bg-transparent debit-input"
+                                       data-txn-id="{{ txn.id }}" data-type="debit" onchange="switchColumn(this, 'debit')">
+                            </td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">
+                                <input type="number" step="0.01" 
+                                       value="{{ '%.2f'|format(txn.amount) if txn.amount >= 0 else '' }}"
+                                       placeholder="-"
+                                       class="w-28 px-2 py-1 text-right text-green-600 border border-transparent hover:border-gray-200 rounded focus:outline-none focus:border-indigo-500 bg-transparent credit-input"
+                                       data-txn-id="{{ txn.id }}" data-type="credit" onchange="switchColumn(this, 'credit')">
+                            </td>
+                            <td class="px-3 py-3">
+                                <div class="flex items-center gap-1">
+                                    <select class="flex-1 text-sm px-2 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 category-select" 
+                                            data-txn-id="{{ txn.id }}"
+                                            data-description="{{ txn.clean_description or txn.original_description }}"
+                                            onchange="updateCategory(this)">
+                                        {% for cat in chart_of_accounts %}
+                                        <option value="{{ cat.code }}" {{ 'selected' if txn.category_code == cat.code else '' }}>
+                                            {{ cat.code }} - {{ cat.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button onclick="makeRule(this)" 
+                                            data-txn-id="{{ txn.id }}"
+                                            data-description="{{ txn.clean_description or txn.original_description }}"
+                                            class="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded" title="Make Rule">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="px-3 py-3">
+                                <select class="w-full text-sm px-2 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 subledger-select" 
+                                        data-txn-id="{{ txn.id }}"
+                                        data-current-subledger="{{ txn.sub_ledger_code or '' }}"
+                                        onchange="updateSubledger(this)">
+                                    <option value="">-- None --</option>
+                                </select>
+                            </td>
+                            <td class="px-3 py-3 text-center">
+                                <button onclick="deleteTransaction('{{ txn.id }}')" 
+                                        class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded opacity-0 group-hover:opacity-100 transition-opacity" title="Delete">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="bg-gray-50 border-t border-gray-200">
+                        <tr>
+                            <td colspan="2" class="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Monthly Total Activity:</td>
+                            <td class="px-4 py-3 text-right font-mono text-sm font-semibold text-red-600 month-total-dr">{{ '%.2f'|format(month_data.total_dr) }}</td>
+                            <td class="px-4 py-3 text-right font-mono text-sm font-semibold text-green-600 month-total-cr">{{ '%.2f'|format(month_data.total_cr) }}</td>
+                            <td colspan="3" class="px-4 py-3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-500">
+            <p>No transactions found. Upload a bank statement to get started.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="addTransactionModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Add Transaction</h3>
+            <button onclick="closeAddTransactionModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <form id="addTransactionForm" onsubmit="submitAddTransaction(event)">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" name="date" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <input type="text" name="description" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+                        <input type="number" step="0.01" name="amount" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                        <select name="is_debit" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="false">Credit (CR)</option>
+                            <option value="true">Debit (DR)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                    <select name="category_code" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        {% for cat in chart_of_accounts %}
+                        <option value="{{ cat.code }}">{{ cat.code }} - {{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="mt-6 flex gap-3">
+                <button type="button" onclick="closeAddTransactionModal()" class="flex-1 px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
+                <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Add Transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+const clientId = '{{ client.id }}';
+let systemTotalCr = {{ total_cr }};
+let systemTotalDr = {{ total_dr }};
+
+function filterByStatement(statementId) {
+    if (statementId) {
+        window.location.href = `/client/${clientId}/statement/${statementId}/transactions`;
+    } else {
+        window.location.href = `/client/${clientId}/transactions`;
+    }
+}
+
+function toggleMonth(header) {
+    const section = header.closest('.month-section');
+    const content = section.querySelector('.month-content');
+    const chevron = section.querySelector('.month-chevron');
+    
+    if (content.style.display === 'none') {
+        content.style.display = '';
+        chevron.style.transform = '';
+    } else {
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(-90deg)';
+    }
+}
+
+function collapseAll() {
+    document.querySelectorAll('.month-content').forEach(content => {
+        content.style.display = 'none';
+    });
+    document.querySelectorAll('.month-chevron').forEach(chevron => {
+        chevron.style.transform = 'rotate(-90deg)';
+    });
+}
+
+function calculateVariance() {
+    const opening = parseFloat(document.getElementById('statementOpening').value) || 0;
+    const closing = parseFloat(document.getElementById('statementClosing').value) || 0;
+    const systemMovement = systemTotalCr - systemTotalDr;
+    const expectedClosing = opening + systemMovement;
+    const variance = closing - expectedClosing;
+    
+    const varianceEl = document.getElementById('reconVariance');
+    varianceEl.textContent = variance.toFixed(2);
+    
+    if (Math.abs(variance) < 0.01) {
+        varianceEl.parentElement.classList.remove('bg-red-600', 'bg-indigo-600');
+        varianceEl.parentElement.classList.add('bg-green-600');
+    } else {
+        varianceEl.parentElement.classList.remove('bg-green-600');
+        varianceEl.parentElement.classList.add('bg-indigo-600');
+    }
+}
+
+function calculateMonthVariance(input) {
+    const month = input.dataset.month;
+    const section = document.querySelector(`.month-section[data-month="${month}"]`);
+    const openingInput = section.querySelector('.month-opening');
+    const closingInput = section.querySelector('.month-closing');
+    const verifiedIcon = section.querySelector('.month-verified');
+    const content = section.querySelector('.month-content');
+    const chevron = section.querySelector('.month-chevron');
+    
+    const hasOpening = openingInput.value !== '';
+    const hasClosing = closingInput.value !== '';
+    const opening = parseFloat(openingInput.value) || 0;
+    const closing = parseFloat(closingInput.value) || 0;
+    const totalDr = parseFloat(section.dataset.totalDr) || 0;
+    const totalCr = parseFloat(section.dataset.totalCr) || 0;
+    
+    const expectedClosing = opening + totalCr - totalDr;
+    const variance = Math.abs(closing - expectedClosing);
+    
+    if (hasOpening && hasClosing && variance < 0.01) {
+        verifiedIcon.classList.remove('hidden');
+        content.style.display = 'none';
+        chevron.style.transform = 'rotate(-90deg)';
+        openingInput.classList.add('border-green-500', 'bg-green-50');
+        closingInput.classList.add('border-green-500', 'bg-green-50');
+    } else {
+        verifiedIcon.classList.add('hidden');
+        openingInput.classList.remove('border-green-500', 'bg-green-50');
+        closingInput.classList.remove('border-green-500', 'bg-green-50');
+    }
+}
+
+function searchTransactions(query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll('.transaction-row').forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(q) ? '' : 'none';
+    });
+}
+
+function updateCategory(select) {
+    const txnId = select.dataset.txnId;
+    const categoryCode = select.value;
+    const formData = new FormData();
+    formData.append('category_code', categoryCode);
+    formData.append('sub_ledger_code', '');
+    
+    fetch(`/transaction/${txnId}/update`, {
+        method: 'POST',
+        body: formData
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            select.classList.add('ring-2', 'ring-green-500');
+            setTimeout(() => select.classList.remove('ring-2', 'ring-green-500'), 1000);
+            
+            const row = select.closest('tr');
+            const subledgerSelect = row.querySelector('.subledger-select');
+            loadSubledgers(subledgerSelect, categoryCode, '');
+        }
+    });
+}
+
+function updateSubledger(select) {
+    const txnId = select.dataset.txnId;
+    const formData = new FormData();
+    formData.append('sub_ledger_code', select.value);
+    
+    fetch(`/transaction/${txnId}/update`, {
+        method: 'POST',
+        body: formData
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            select.classList.add('ring-2', 'ring-green-500');
+            setTimeout(() => select.classList.remove('ring-2', 'ring-green-500'), 1000);
+        }
+    });
+}
+
+function loadSubledgers(select, parentCode, currentValue) {
+    fetch(`/client/${clientId}/api/subledgers/${parentCode}`)
+        .then(r => r.json())
+        .then(data => {
+            select.innerHTML = '<option value="">-- None --</option>';
+            if (data.subledgers && data.subledgers.length > 0) {
+                data.subledgers.forEach(sub => {
+                    const option = document.createElement('option');
+                    option.value = sub.code;
+                    option.textContent = `${sub.code} - ${sub.name}`;
+                    if (sub.code === currentValue) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            }
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.subledger-select').forEach(select => {
+        const row = select.closest('tr');
+        const categorySelect = row.querySelector('.category-select');
+        const parentCode = categorySelect.value;
+        const currentSubledger = select.dataset.currentSubledger;
+        if (parentCode) {
+            loadSubledgers(select, parentCode, currentSubledger);
+        }
+    });
+});
+
+function switchColumn(input, type) {
+    const txnId = input.dataset.txnId;
+    const row = input.closest('tr');
+    const debitInput = row.querySelector('.debit-input');
+    const creditInput = row.querySelector('.credit-input');
+    const badge = row.querySelector('span.text-xs.font-medium');
+    
+    let amount = parseFloat(input.value) || 0;
+    if (amount === 0) return;
+    
+    if (type === 'debit') {
+        amount = -Math.abs(amount);
+        creditInput.value = '';
+    } else {
+        amount = Math.abs(amount);
+        debitInput.value = '';
+    }
+    
+    const formData = new FormData();
+    formData.append('amount', amount);
+    
+    fetch(`/transaction/${txnId}/update`, {
+        method: 'POST',
+        body: formData
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            input.classList.add('ring-2', 'ring-green-500');
+            setTimeout(() => input.classList.remove('ring-2', 'ring-green-500'), 1000);
+            if (badge) {
+                if (amount < 0) {
+                    badge.textContent = 'DR';
+                    badge.className = 'text-xs font-medium px-2 py-0.5 rounded flex-shrink-0 bg-red-100 text-red-700';
+                } else {
+                    badge.textContent = 'CR';
+                    badge.className = 'text-xs font-medium px-2 py-0.5 rounded flex-shrink-0 bg-green-100 text-green-700';
+                }
+            }
+        }
+    });
+}
+
+function makeRule(btn) {
+    const txnId = btn.dataset.txnId;
+    const description = btn.dataset.description || '';
+    const row = btn.closest('tr');
+    const select = row.querySelector('select');
+    const categoryCode = select.value;
+    
+    fetch(`/client/${clientId}/rule/check?keyword=${encodeURIComponent(description.split(' ').slice(0, 3).join(' '))}`)
+    .then(r => r.json())
+    .then(checkData => {
+        let defaultKeyword = description.split(' ').slice(0, 3).join(' ');
+        let promptMsg = 'Enter keyword for this rule:';
+        
+        if (checkData.existing_rule) {
+            showConfirm(
+                `A rule already exists for "${checkData.existing_rule.keyword}". Update it to the new category?`,
+                () => {
+                    const formData = new FormData();
+                    formData.append('keyword', checkData.existing_rule.keyword);
+                    formData.append('category_code', categoryCode);
+                    
+                    fetch(`/client/${clientId}/rule/create`, {
+                        method: 'POST',
+                        body: formData
+                    }).then(r => r.json()).then(data => {
+                        if (data.success) {
+                            showToast(`Rule updated! Applied to ${data.applied_count || 0} transactions.`, 'success');
+                            if (data.applied_count > 0) setTimeout(() => location.reload(), 1500);
+                        } else {
+                            showToast('Failed to update rule: ' + (data.error || 'Unknown error'), 'error');
+                        }
+                    });
+                }
+            );
+            return;
+        }
+        
+        const keyword = prompt(promptMsg, defaultKeyword);
+        if (!keyword) return;
+        
+        const formData = new FormData();
+        formData.append('keyword', keyword);
+        formData.append('category_code', categoryCode);
+        
+        fetch(`/client/${clientId}/rule/create`, {
+            method: 'POST',
+            body: formData
+        }).then(r => r.json()).then(data => {
+            if (data.success) {
+                showToast(`Rule created! Applied to ${data.applied_count || 0} transactions.`, 'success');
+                if (data.applied_count > 0) setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast('Failed to create rule: ' + (data.error || 'Unknown error'), 'error');
+            }
+        });
+    });
+}
+
+function deleteTransaction(txnId) {
+    showConfirm('Are you sure you want to delete this transaction?', () => {
+        performDeleteTransaction(txnId);
+    });
+}
+
+function performDeleteTransaction(txnId) {
+    
+    fetch(`/transaction/${txnId}/delete`, {
+        method: 'POST'
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            const row = document.querySelector(`tr[data-txn-id="${txnId}"]`);
+            if (row) {
+                row.remove();
+            }
+            
+            const totalRecordsEl = document.querySelector('.total-records-count');
+            if (totalRecordsEl) {
+                totalRecordsEl.textContent = data.new_total_records + ' items';
+            }
+            
+            const sumActivityEl = document.querySelector('.sum-activity-value');
+            if (sumActivityEl) {
+                sumActivityEl.textContent = data.new_sum_activity.toFixed(2);
+            }
+            
+            if (data.deleted_month) {
+                const section = document.querySelector(`.month-section[data-month="${data.deleted_month}"]`);
+                if (section) {
+                    section.dataset.totalDr = data.month_totals.total_dr;
+                    section.dataset.totalCr = data.month_totals.total_cr;
+                    
+                    const drCell = section.querySelector('.month-total-dr');
+                    const crCell = section.querySelector('.month-total-cr');
+                    if (drCell) drCell.textContent = data.month_totals.total_dr.toFixed(2);
+                    if (crCell) crCell.textContent = data.month_totals.total_cr.toFixed(2);
+                    
+                    const openingInput = section.querySelector('.month-opening');
+                    if (openingInput) {
+                        calculateMonthVariance(openingInput);
+                    }
+                }
+            }
+            
+            systemTotalDr = data.new_total_dr;
+            systemTotalCr = data.new_total_cr;
+            calculateVariance();
+        }
+    });
+}
+
+function openAddTransactionModal() {
+    document.getElementById('addTransactionModal').classList.remove('hidden');
+}
+
+function closeAddTransactionModal() {
+    document.getElementById('addTransactionModal').classList.add('hidden');
+    document.getElementById('addTransactionForm').reset();
+}
+
+function submitAddTransaction(event) {
+    event.preventDefault();
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    fetch(`/client/${clientId}/transaction/add`, {
+        method: 'POST',
+        body: formData
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            closeAddTransactionModal();
+            location.reload();
+        } else {
+            alert('Failed to add transaction: ' + (data.error || 'Unknown error'));
+        }
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

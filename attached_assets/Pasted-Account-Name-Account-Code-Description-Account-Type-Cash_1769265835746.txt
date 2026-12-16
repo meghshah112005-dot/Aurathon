@@ -1,0 +1,49 @@
+Account Name,Account Code,Description,Account Type
+Cash,1000,It is used to track the cash that is on hand with your business.,Cash
+Petty Cash,1010,It is used to track the petty cash that is on hand with your business.,Cash
+Undeposited Funds,1020,"It is used to record the amount that you receive from your customers, which are yet to be deposited in your bank account.",Cash
+Accounts Receivable,1100,It is used to track the amount that your customers owe you.,Accounts Receivable
+Inventory Asset,1200,An asset account to track the amount of inventory that you have in stock.,Stock
+Furniture and Equipment,1300,An asset account to track the value of furniture and equipment.,Other Current Asset
+Uncategorized Asset,1310,An asset account to track assets that haven't been categorized yet.,Other Current Asset
+Computer Equipment,1400,An asset account to track the value of your computer equipment.,Fixed Asset
+Accounts Payable,2000,It is used to track the amount that you owe your suppliers.,Accounts Payable
+GST Payable,2100,An account to track the GST collected from customers and paid to the government.,Other Current Liability
+TDS Payable,2110,An account to track the Tax Deducted at Source to be paid to the government.,Other Current Liability
+Uncategorized Liability,2120,A liability account to track liabilities that haven't been categorized yet.,Other Current Liability
+Opening Balance Adjustments,2200,An account used to record opening balance adjustments.,Other Liability
+Unsecured Loan,2300,An account to track loans taken without any collateral.,Long Term Liability
+Capital Stock,3000,An equity account that tracks the capital introduced when a business is operated through a company or corporation.,Equity
+Distributions,3010,An equity account that tracks the payment of stock or cash to shareholders.,Equity
+Dividends Paid,3020,An equity account to track the dividends paid to shareholders.,Equity
+Opening Balance Offset,3030,An equity account used to offset opening balance entries.,Equity
+Owner's Equity,3040,An account that represents the owner's residual interest in the assets of the business.,Equity
+Retained Earnings,3050,An equity account that tracks the cumulative earnings of the business.,Equity
+Sales,4000,An income account to track the revenue generated from sales.,Income
+Service Income,4010,An income account to track the revenue generated from services.,Income
+Job Costing,5000,An expense account to track the costs that you incur in performing a job or a task.,Cost Of Goods Sold
+Labor,5010,An expense account that tracks the amount that you pay as labor.,Cost Of Goods Sold
+Materials,5020,An expense account that tracks the amount you use in purchasing materials.,Cost Of Goods Sold
+Subcontractor,5030,An expense account to track the amount that you pay subcontractors.,Cost Of Goods Sold
+Advertising and Marketing,6000,Expenses on marketing activities like social media ads and promotions.,Expense
+Automobile Expense,6010,Transportation related expenses like fuel and maintenance.,Expense
+Bad Debt,6020,Any amount which is lost and is unrecoverable.,Expense
+Bank Fees and Charges,6030,Fees charged by the bank for various services.,Expense
+Consulting Expense,6040,Expenses incurred for professional consulting services.,Expense
+Contract Assets,6050,An asset account to track service amounts yet to be completed.,Expense
+Depreciation And Amortisation,6060,An expense account that is used to track the depreciation of assets.,Expense
+IT and Internet Expenses,6070,Money spent on internet and computer equipment.,Expense
+Janitorial Expense,6080,All your janitorial and cleaning expenses.,Expense
+Meals and Entertainment,6090,Expenses on food and entertainment for business purposes.,Expense
+Merchandise,6100,An expense account to track the amount spent on purchasing merchandise.,Expense
+Other Expenses,6110,Miscellaneous expenses that do not fit into other categories.,Expense
+Postage,6120,Your expenses on ground mails and shipping.,Expense
+Printing and Stationery,6130,Expenses incurred towards printing and stationery.,Expense
+Raw Materials And Consumables,6140,Amount spent on purchasing raw materials.,Expense
+Rent Expense,6150,The rent paid for your office or business space.,Expense
+Repairs and Maintenance,6160,Expenses for the repair and maintenance of business assets.,Expense
+Salaries and Employee Wages,6170,Salaries for employees and wages paid to workers.,Expense
+Telephone Expense,6180,Expenses on telephone and mobile usage.,Expense
+Transportation Expense,6190,Amount spent on transporting goods or services.,Expense
+Travel Expense,6200,Expenses on business travels like hotel bookings and flights.,Expense
+Exchange Gain or Loss,7000,Changing the conversion rate can result in a gain or a loss.,Other Expense

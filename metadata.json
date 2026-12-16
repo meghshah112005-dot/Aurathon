@@ -1,0 +1,5 @@
+{
+  "name": "Github version",
+  "description": "Secure, internal web application for automating bank statement conversion into structured accounting entries using Gemini 2.5.",
+  "requestFramePermissions": []
+}
